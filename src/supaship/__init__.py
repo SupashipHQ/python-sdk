@@ -6,6 +6,7 @@ from supaship.types import (
     FeatureValue,
     FeaturesWithFallbacks,
     NetworkConfig,
+    PostJsonResult,
     RetryConfig,
 )
 
@@ -19,6 +20,7 @@ __all__ = [
     "FeaturesWithFallbacks",
     "HttpResponseInfo",
     "NetworkConfig",
+    "PostJsonResult",
     "RetryConfig",
     "SupaClient",
     "SupaPlugin",

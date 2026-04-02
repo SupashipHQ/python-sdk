@@ -15,6 +15,7 @@ from supaship.types import (
     FeaturesWithFallbacks,
     NetworkConfig,
     PostJsonFn,
+    PostJsonResult,
 )
 from supaship.utils import retry_sync
 
@@ -61,6 +62,23 @@ def _get_variation_value(variation: Any, fallback: FeatureValue) -> FeatureValue
     if variation is not None:
         return cast(FeatureValue, variation)
     return fallback if fallback is not None else None
+
+
+def _normalize_post_json_result(result: PostJsonResult) -> tuple[int, dict[str, Any]]:
+    """Custom post_json may return a body dict (assume 200) or (status_code, body)."""
+    if isinstance(result, tuple):
+        if len(result) != 2:
+            raise TypeError("post_json must return dict or (int, dict)")
+        status_code, data = result
+        if not isinstance(status_code, int) or not isinstance(data, dict):
+            raise TypeError(
+                "post_json tuple must be (int status_code, dict body), "
+                f"got {type(status_code).__name__}, {type(data).__name__}"
+            )
+        return status_code, data
+    if not isinstance(result, dict):
+        raise TypeError(f"post_json must return dict or tuple, got {type(result).__name__}")
+    return 200, result
 
 
 class SupaClient:
@@ -212,8 +230,8 @@ class SupaClient:
             start = time.perf_counter()
             timeout_sec = self._request_timeout_ms / 1000.0
             if self._custom_post is not None:
-                data = self._custom_post(url, body_dict, headers, timeout_sec)
-                status_code = 200
+                raw = self._custom_post(url, body_dict, headers, timeout_sec)
+                status_code, data = _normalize_post_json_result(raw)
             else:
                 status_code, data = _default_post_json(
                     url, body_dict, headers, timeout_sec

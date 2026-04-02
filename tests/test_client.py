@@ -114,6 +114,42 @@ class TestSupaClient(unittest.TestCase):
         self.assertIn("on_error", kinds)
         self.assertEqual(kinds.count("on_fallback_used"), 2)
 
+    def test_custom_post_error_http_status_returns_fallbacks(self) -> None:
+        def post_json(url, body, headers, timeout):
+            return (503, _ok_response({"dark-mode": True}))
+
+        client = SupaClient(
+            sdk_key="sk-test",
+            environment="production",
+            features=self.features,
+            network_config=NetworkConfig(
+                post_json=post_json, retry=RetryConfig(enabled=False)
+            ),
+        )
+        out = client.get_features(["dark-mode"])
+        self.assertEqual(out["dark-mode"], False)
+
+    def test_custom_post_tuple_success_same_as_dict(self) -> None:
+        def post_dict(url, body, headers, timeout):
+            return _ok_response({"dark-mode": True})
+
+        def post_tuple(url, body, headers, timeout):
+            return (200, _ok_response({"dark-mode": True}))
+
+        for post in (post_dict, post_tuple):
+            with self.subTest(post=post):
+                client = SupaClient(
+                    sdk_key="sk-test",
+                    environment="production",
+                    features=self.features,
+                    network_config=NetworkConfig(
+                        post_json=post, retry=RetryConfig(enabled=False)
+                    ),
+                )
+                self.assertEqual(
+                    client.get_features(["dark-mode"])["dark-mode"], True
+                )
+
     def test_get_features_empty_list_error_propagates(self) -> None:
         def post_json(url, body, headers, timeout):
             raise RuntimeError("boom")

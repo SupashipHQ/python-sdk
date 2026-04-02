@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Union
+from typing import Any, Callable, Dict, List, Tuple, Union
 
 # Mirrors FeatureContext in @supashiphq/javascript-sdk (JSON-serializable scalars).
 FeatureContext = Dict[str, Union[str, int, float, bool, None]]
@@ -22,10 +22,13 @@ class RetryConfig:
     backoff: float = 1000  # milliseconds between retries (base; exponential like JS)
 
 
-# Optional injection for tests or custom HTTP stacks (returns parsed JSON body dict).
+# Optional injection for tests or custom HTTP stacks.
+# Return either the parsed JSON body dict (treated as HTTP 200), or (status_code, body_dict)
+# so error status codes are honored like the default urllib path.
+PostJsonResult = Union[dict[str, Any], Tuple[int, dict[str, Any]]]
 PostJsonFn = Callable[
     [str, dict[str, Any], dict[str, str], float],
-    dict[str, Any],
+    PostJsonResult,
 ]
 
 

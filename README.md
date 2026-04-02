@@ -123,12 +123,17 @@ client = SupaClient(
         features_api_url="https://edge.supaship.com/v1/features",
         retry=RetryConfig(enabled=True, max_attempts=5, backoff=500),
         request_timeout_ms=5000,
-        post_json=my_post_json_impl,  # optional: (url, body_dict, headers, timeout_sec) -> dict
+        post_json=my_post_json_impl,  # optional: see below
     ),
 )
 ```
 
-`post_json` must return the **parsed JSON object** of a successful response (the same shape the real API returns: a top-level object with a `features` map).
+`post_json` may return:
+
+- A **dict** — parsed JSON body; treated as **HTTP 200** (same as today’s simple tests/mocks).
+- A **tuple** `(status_code, body_dict)` — use this when your HTTP client returns a status code; if `status_code >= 400`, the client raises (then fallbacks apply) like the default `urllib` path.
+
+The body dict should match the real API when successful: a top-level object with a `features` map.
 
 ---
 
